@@ -5,10 +5,12 @@ from __future__ import annotations
 import base64
 import mimetypes
 import random
+import socket
 import time
 from collections.abc import Callable
 from pathlib import Path
 from typing import TypeVar
+from urllib.parse import urlparse
 
 import httpx
 
@@ -43,54 +45,128 @@ def retry_with_backoff(
     raise last_exc
 
 
+_RESOLVED_GROQ_MODEL: str | None = None
+_OLLAMA_REACHABLE: bool | None = None
+
+
+def _is_ollama_running(base_url: str) -> bool:
+    """Fast 150ms TCP check cached per process so offline runs never spam timeouts."""
+    global _OLLAMA_REACHABLE  # noqa: PLW0603
+    if _OLLAMA_REACHABLE is not None:
+        return _OLLAMA_REACHABLE
+    parsed = urlparse(base_url)
+    host = parsed.hostname or "127.0.0.1"
+    port = parsed.port or 11434
+    try:
+        with socket.create_connection((host, port), timeout=0.15):
+            _OLLAMA_REACHABLE = True
+    except OSError:
+        _OLLAMA_REACHABLE = False
+    return _OLLAMA_REACHABLE
+
+
 class GroqLLMProvider:
-    """Free-tier Groq OpenAI-compatible chat completions adapter."""
+    """Free-tier Groq OpenAI-compatible chat completions adapter with live model discovery."""
 
     name = "groq"
 
-    def __init__(self, api_key: str, model: str, timeout_s: float = 20.0, max_retries: int = 3) -> None:
-        self.api_key = api_key
-        self.model = model
+    def __init__(self, api_key: str, model: str, timeout_s: float = 20.0, max_retries: int = 2) -> None:
+        self.api_key = api_key.strip()
+        self.model = model.strip()
         self.timeout_s = timeout_s
         self.max_retries = max_retries
 
+    def _discover_active_groq_model(self) -> str | None:
+        """Query Groq /openai/v1/models to find an active free-tier text model if configured model is retired."""
+        try:
+            resp = httpx.get(
+                "https://api.groq.com/openai/v1/models",
+                headers={"Authorization": f"Bearer {self.api_key}"},
+                timeout=8.0,
+            )
+            if resp.status_code != 200:
+                return None
+            available = [
+                str(m.get("id", ""))
+                for m in resp.json().get("data", [])
+                if m.get("id")
+                and not any(
+                    skip in str(m.get("id", "")).lower()
+                    for skip in ("whisper", "tts", "guard", "playai", "orpheus", "embed")
+                )
+            ]
+            if not available:
+                return None
+            # Prefer GPT-OSS or Llama/Qwen versatile reasoning models
+            preferred_Substrings = ("gpt-oss-120b", "gpt-oss", "llama-3", "llama-4", "qwen", "deepseek", "gemma")
+            for sub in preferred_Substrings:
+                for mid in available:
+                    if sub in mid.lower():
+                        return mid
+            return available[0]
+        except httpx.HTTPError:
+            return None
+
     def generate_text(self, system_prompt: str, user_prompt: str) -> tuple[str, TokenUsage]:
-        models_to_try = [self.model]
-        if "llama-3.3-70b-versatile" not in models_to_try:
-            models_to_try.append("llama-3.3-70b-versatile")
+        global _RESOLVED_GROQ_MODEL  # noqa: PLW0603
+        candidates: list[str] = []
+        for m in [_RESOLVED_GROQ_MODEL, self.model, "openai/gpt-oss-120b", "openai/gpt-oss-20b"]:
+            if m and m not in candidates:
+                candidates.append(m)
+
+        def _post_chat(candidate_model: str) -> httpx.Response:
+            return httpx.post(
+                "https://api.groq.com/openai/v1/chat/completions",
+                headers={
+                    "Authorization": f"Bearer {self.api_key}",
+                    "Content-Type": "application/json",
+                },
+                json={
+                    "model": candidate_model,
+                    "messages": [
+                        {"role": "system", "content": system_prompt},
+                        {"role": "user", "content": user_prompt},
+                    ],
+                    "temperature": 0.2,
+                },
+                timeout=self.timeout_s,
+            )
 
         def _call() -> tuple[str, TokenUsage]:
+            global _RESOLVED_GROQ_MODEL  # noqa: PLW0603
             last_resp: httpx.Response | None = None
-            for candidate_model in models_to_try:
-                resp = httpx.post(
-                    "https://api.groq.com/openai/v1/chat/completions",
-                    headers={
-                        "Authorization": f"Bearer {self.api_key}",
-                        "Content-Type": "application/json",
-                    },
-                    json={
-                        "model": candidate_model,
-                        "messages": [
-                            {"role": "system", "content": system_prompt},
-                            {"role": "user", "content": user_prompt},
-                        ],
-                        "temperature": 0.2,
-                    },
-                    timeout=self.timeout_s,
-                )
-                if resp.status_code in {400, 404} and candidate_model != models_to_try[-1]:
+            for candidate_model in candidates:
+                resp = _post_chat(candidate_model)
+                if resp.status_code in {400, 404}:
                     last_resp = resp
                     continue
                 resp.raise_for_status()
+                _RESOLVED_GROQ_MODEL = candidate_model
                 data = resp.json()
                 text = data["choices"][0]["message"]["content"]
                 usage_raw = data.get("usage", {})
-                usage = TokenUsage(
+                return text, TokenUsage(
                     prompt_tokens=int(usage_raw.get("prompt_tokens", 0)),
                     completion_tokens=int(usage_raw.get("completion_tokens", 0)),
                     total_tokens=int(usage_raw.get("total_tokens", 0)),
                 )
-                return text, usage
+
+            # All static model names returned 400/404 -> auto-discover from Groq /v1/models!
+            discovered = self._discover_active_groq_model()
+            if discovered and discovered not in candidates:
+                resp = _post_chat(discovered)
+                resp.raise_for_status()
+                _RESOLVED_GROQ_MODEL = discovered
+                logger.info("Auto-selected active Groq model: %s", discovered)
+                data = resp.json()
+                text = data["choices"][0]["message"]["content"]
+                usage_raw = data.get("usage", {})
+                return text, TokenUsage(
+                    prompt_tokens=int(usage_raw.get("prompt_tokens", 0)),
+                    completion_tokens=int(usage_raw.get("completion_tokens", 0)),
+                    total_tokens=int(usage_raw.get("total_tokens", 0)),
+                )
+
             assert last_resp is not None
             last_resp.raise_for_status()
             raise ProviderUnavailableError("Groq completion failed.")
@@ -276,13 +352,13 @@ class ProviderFactory:
                         max_retries=self.settings.max_retries,
                     )
                 )
-        if not self._ollama_unreachable:
+        if not self._ollama_unreachable and _is_ollama_running(self.settings.ollama_base_url):
             chain.append(
                 OllamaProvider(
                     base_url=self.settings.ollama_base_url,
                     text_model=self.settings.ollama_text_model,
                     vision_model=self.settings.ollama_vision_model,
-                    timeout_s=min(self.settings.request_timeout_s, 1.0),
+                    timeout_s=min(self.settings.request_timeout_s, 3.0),
                 )
             )
         chain.append(DeterministicFallbackProvider())
@@ -300,14 +376,15 @@ class ProviderFactory:
                         max_retries=self.settings.max_retries,
                     )
                 )
-        chain.append(
-            OllamaProvider(
-                base_url=self.settings.ollama_base_url,
-                text_model=self.settings.ollama_text_model,
-                vision_model=self.settings.ollama_vision_model,
-                timeout_s=min(self.settings.request_timeout_s, 5.0),
+        if not self._ollama_unreachable and _is_ollama_running(self.settings.ollama_base_url):
+            chain.append(
+                OllamaProvider(
+                    base_url=self.settings.ollama_base_url,
+                    text_model=self.settings.ollama_text_model,
+                    vision_model=self.settings.ollama_vision_model,
+                    timeout_s=min(self.settings.request_timeout_s, 5.0),
+                )
             )
-        )
         return chain
 
     def generate_text_with_fallback(
@@ -320,7 +397,7 @@ class ProviderFactory:
             "prefer_local": self.settings.prefer_local,
         }
         cached = self.cache.get("llm_text", cache_payload)
-        if cached is not None:
+        if cached is not None and cached.get("provider") != "deterministic_fallback":
             return (
                 cached["text"],
                 TokenUsage(**cached["usage"]),
@@ -330,11 +407,12 @@ class ProviderFactory:
         for provider in self.get_llm_chain():
             try:
                 text, usage = provider.generate_text(system_prompt, user_prompt)
-                self.cache.set(
-                    "llm_text",
-                    cache_payload,
-                    {"text": text, "usage": usage.model_dump(), "provider": provider.name},
-                )
+                if provider.name != "deterministic_fallback":
+                    self.cache.set(
+                        "llm_text",
+                        cache_payload,
+                        {"text": text, "usage": usage.model_dump(), "provider": provider.name},
+                    )
                 return text, usage, provider.name
             except Exception as exc:  # noqa: BLE001
                 if provider.name == "ollama":
