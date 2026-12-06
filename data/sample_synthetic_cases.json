@@ -1,0 +1,118 @@
+[
+  {
+    "case_id": "MEDMNIST-001",
+    "title": "Normal Chest X-Ray (PneumoniaMNIST) & Normal Labs",
+    "is_synthetic": true,
+    "synthetic_label": "PUBLIC_IMAGE_SYNTHETIC_CLINICAL_PAIR (Real MedMNIST PneumoniaMNIST X-ray + synthetic clinical/labs)",
+    "image_path": "data/medmnist/samples/medmnist_xray_normal_01.png",
+    "image_modality": "chest_xray",
+    "symptom_text": "Mild fatigue for 2 days without cough or fever.",
+    "lab_values": [
+      {"name": "WBC", "value": 6.8, "unit": "K/uL"},
+      {"name": "HGB", "value": 14.2, "unit": "g/dL"},
+      {"name": "CRP", "value": 2.1, "unit": "mg/L"}
+    ],
+    "ground_truth_image_label": "normal",
+    "expected_lab_flags": {
+      "WBC": "NORMAL",
+      "HGB": "NORMAL",
+      "CRP": "NORMAL"
+    },
+    "expected_abstain": false
+  },
+  {
+    "case_id": "MEDMNIST-002",
+    "title": "Pneumonia Chest X-Ray (PneumoniaMNIST) with Elevated WBC & CRP",
+    "is_synthetic": true,
+    "synthetic_label": "PUBLIC_IMAGE_SYNTHETIC_CLINICAL_PAIR (Real MedMNIST PneumoniaMNIST X-ray + synthetic clinical/labs)",
+    "image_path": "data/medmnist/samples/medmnist_xray_pneumonia_01.png",
+    "image_modality": "chest_xray",
+    "symptom_text": "Acute productive cough, fever, and shortness of breath for 4 days.",
+    "lab_values": [
+      {"name": "WBC", "value": 16.4, "unit": "K/uL"},
+      {"name": "CRP", "value": 85.0, "unit": "mg/L"},
+      {"name": "HGB", "value": 13.5, "unit": "g/dL"}
+    ],
+    "ground_truth_image_label": "pneumonia_opacity",
+    "expected_lab_flags": {
+      "WBC": "HIGH",
+      "CRP": "HIGH",
+      "HGB": "NORMAL"
+    },
+    "expected_abstain": false
+  },
+  {
+    "case_id": "MEDMNIST-003",
+    "title": "Adenocarcinoma H&E Slide (PathMNIST) with Mass & Low Hemoglobin",
+    "is_synthetic": true,
+    "synthetic_label": "PUBLIC_IMAGE_SYNTHETIC_CLINICAL_PAIR (Real MedMNIST PathMNIST H&E slide + synthetic clinical/labs)",
+    "image_path": "data/medmnist/samples/medmnist_histology_malignant_01.png",
+    "image_modality": "histology",
+    "symptom_text": "Palpable lump and weight loss noted for 3 weeks; family history reported.",
+    "lab_values": [
+      {"name": "HGB", "value": 10.6, "unit": "g/dL"},
+      {"name": "PLT", "value": 240.0, "unit": "K/uL"}
+    ],
+    "ground_truth_image_label": "malignant",
+    "expected_lab_flags": {
+      "HGB": "LOW",
+      "PLT": "NORMAL"
+    },
+    "expected_abstain": false
+  },
+  {
+    "case_id": "BREAKHIS-004",
+    "title": "Benign Breast Biopsy Slide (BreakHis) & Normal Follow-Up Panel",
+    "is_synthetic": true,
+    "synthetic_label": "PUBLIC_IMAGE_SYNTHETIC_CLINICAL_PAIR (Real BreakHis breast biopsy slide + synthetic clinical/labs)",
+    "image_path": "data/breakhis/benign/breakhis_benign_01.png",
+    "image_modality": "histology",
+    "symptom_text": "Mild localized tenderness for 1 week without fever or weight loss.",
+    "lab_values": [
+      {"name": "WBC", "value": 7.1, "unit": "K/uL"},
+      {"name": "HGB", "value": 13.8, "unit": "g/dL"}
+    ],
+    "ground_truth_image_label": "benign",
+    "expected_lab_flags": {
+      "WBC": "NORMAL",
+      "HGB": "NORMAL"
+    },
+    "expected_abstain": false
+  },
+  {
+    "case_id": "MEDMNIST-005",
+    "title": "Conflicting Normal X-Ray (PneumoniaMNIST) vs. Severe Symptoms & Critical CRP",
+    "is_synthetic": true,
+    "synthetic_label": "PUBLIC_IMAGE_SYNTHETIC_CLINICAL_PAIR (Intentional cross-modal conflict -> Verification Loop & Abstention)",
+    "image_path": "data/medmnist/samples/medmnist_xray_normal_04.png",
+    "image_modality": "chest_xray",
+    "symptom_text": "Severe dyspnea, high fever, and pleuritic chest pain for 5 days.",
+    "lab_values": [
+      {"name": "WBC", "value": 18.2, "unit": "K/uL"},
+      {"name": "CRP", "value": 120.0, "unit": "mg/L"}
+    ],
+    "ground_truth_image_label": "normal",
+    "expected_lab_flags": {
+      "WBC": "HIGH",
+      "CRP": "CRITICAL"
+    },
+    "expected_abstain": true
+  },
+  {
+    "case_id": "SYNTH-006",
+    "title": "Incomplete Case (Unmapped Biomarker Only, No Image or Symptoms)",
+    "is_synthetic": true,
+    "synthetic_label": "SYNTHETIC_EDUCATIONAL_CASE (Insufficient evidence abstention test)",
+    "image_path": null,
+    "image_modality": "unknown",
+    "symptom_text": "",
+    "lab_values": [
+      {"name": "UNKNOWN_BIOMARKER_X", "value": 42.0, "unit": "U/mL"}
+    ],
+    "ground_truth_image_label": null,
+    "expected_lab_flags": {
+      "UNKNOWN_BIOMARKER_X": "UNKNOWN_RANGE"
+    },
+    "expected_abstain": true
+  }
+]

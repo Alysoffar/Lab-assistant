@@ -1,0 +1,31 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+dist/
+build/
+.venv/
+venv/
+
+# Environment & Secrets
+.env
+.env.local
+
+# Cache & generated artifacts
+data/cache/*
+!data/cache/.gitkeep
+data/sample_images/*.png
+!data/sample_images/.gitkeep
+
+# Testing & linters
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+htmlcov/
+.coverage
+
+# OS
+.DS_Store
+Thumbs.db

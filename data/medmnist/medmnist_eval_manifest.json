@@ -1,0 +1,116 @@
+{
+  "pneumoniamnist_test_macro_f1": 0.9296,
+  "pneumoniamnist_test_count": 64,
+  "pathmnist_test_macro_f1": 0.8478,
+  "pathmnist_test_count": 51,
+  "exported_samples": [
+    {
+      "image_path": "data/medmnist/samples/medmnist_xray_normal_01.png",
+      "modality": "chest_xray",
+      "ground_truth": "normal",
+      "source": "MedMNIST PneumoniaMNIST held-out test[idx=4]"
+    },
+    {
+      "image_path": "data/medmnist/samples/medmnist_xray_normal_02.png",
+      "modality": "chest_xray",
+      "ground_truth": "normal",
+      "source": "MedMNIST PneumoniaMNIST held-out test[idx=11]"
+    },
+    {
+      "image_path": "data/medmnist/samples/medmnist_xray_normal_03.png",
+      "modality": "chest_xray",
+      "ground_truth": "normal",
+      "source": "MedMNIST PneumoniaMNIST held-out test[idx=16]"
+    },
+    {
+      "image_path": "data/medmnist/samples/medmnist_xray_normal_04.png",
+      "modality": "chest_xray",
+      "ground_truth": "normal",
+      "source": "MedMNIST PneumoniaMNIST held-out test[idx=17]"
+    },
+    {
+      "image_path": "data/medmnist/samples/medmnist_xray_normal_05.png",
+      "modality": "chest_xray",
+      "ground_truth": "normal",
+      "source": "MedMNIST PneumoniaMNIST held-out test[idx=22]"
+    },
+    {
+      "image_path": "data/medmnist/samples/medmnist_xray_pneumonia_01.png",
+      "modality": "chest_xray",
+      "ground_truth": "pneumonia_opacity",
+      "source": "MedMNIST PneumoniaMNIST held-out test[idx=0]"
+    },
+    {
+      "image_path": "data/medmnist/samples/medmnist_xray_pneumonia_02.png",
+      "modality": "chest_xray",
+      "ground_truth": "pneumonia_opacity",
+      "source": "MedMNIST PneumoniaMNIST held-out test[idx=1]"
+    },
+    {
+      "image_path": "data/medmnist/samples/medmnist_xray_pneumonia_03.png",
+      "modality": "chest_xray",
+      "ground_truth": "pneumonia_opacity",
+      "source": "MedMNIST PneumoniaMNIST held-out test[idx=2]"
+    },
+    {
+      "image_path": "data/medmnist/samples/medmnist_xray_pneumonia_04.png",
+      "modality": "chest_xray",
+      "ground_truth": "pneumonia_opacity",
+      "source": "MedMNIST PneumoniaMNIST held-out test[idx=3]"
+    },
+    {
+      "image_path": "data/medmnist/samples/medmnist_xray_pneumonia_05.png",
+      "modality": "chest_xray",
+      "ground_truth": "pneumonia_opacity",
+      "source": "MedMNIST PneumoniaMNIST held-out test[idx=5]"
+    },
+    {
+      "image_path": "data/medmnist/samples/medmnist_histology_benign_01.png",
+      "modality": "histology",
+      "ground_truth": "benign",
+      "source": "MedMNIST PathMNIST held-out test[idx=0]"
+    },
+    {
+      "image_path": "data/medmnist/samples/medmnist_histology_benign_02.png",
+      "modality": "histology",
+      "ground_truth": "benign",
+      "source": "MedMNIST PathMNIST held-out test[idx=1]"
+    },
+    {
+      "image_path": "data/medmnist/samples/medmnist_histology_benign_03.png",
+      "modality": "histology",
+      "ground_truth": "benign",
+      "source": "MedMNIST PathMNIST held-out test[idx=3]"
+    },
+    {
+      "image_path": "data/medmnist/samples/medmnist_histology_benign_04.png",
+      "modality": "histology",
+      "ground_truth": "benign",
+      "source": "MedMNIST PathMNIST held-out test[idx=5]"
+    },
+    {
+      "image_path": "data/medmnist/samples/medmnist_histology_malignant_01.png",
+      "modality": "histology",
+      "ground_truth": "malignant",
+      "source": "MedMNIST PathMNIST held-out test[idx=4]"
+    },
+    {
+      "image_path": "data/medmnist/samples/medmnist_histology_malignant_02.png",
+      "modality": "histology",
+      "ground_truth": "malignant",
+      "source": "MedMNIST PathMNIST held-out test[idx=7]"
+    },
+    {
+      "image_path": "data/medmnist/samples/medmnist_histology_malignant_03.png",
+      "modality": "histology",
+      "ground_truth": "malignant",
+      "source": "MedMNIST PathMNIST held-out test[idx=8]"
+    },
+    {
+      "image_path": "data/medmnist/samples/medmnist_histology_malignant_04.png",
+      "modality": "histology",
+      "ground_truth": "malignant",
+      "source": "MedMNIST PathMNIST held-out test[idx=25]"
+    }
+  ]
+}
